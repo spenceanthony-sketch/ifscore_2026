@@ -21,3 +21,12 @@ npm start
 #caso seu JWt do env esteja vazio, use o comando abaixo para criar um hash. Copie e o cole no lugar indicado por "JWT_SECRET=COLE_AQUI_O_SEGREDO_GERADO"
 
 openssl rand -hex 32
+
+#se o token de admin estiver invalido use o comando abaixo para gerar um novo e copie o texto gerado na parte token
+ e substitua na parte do adminToken = "bgdsbgd" pelo que voce gerou agora
+curl -s -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "demo@ifscore.com",
+    "senha": "123456"
+  }'
