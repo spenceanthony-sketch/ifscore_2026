@@ -1,4 +1,4 @@
-#Os comandos abaixo devem ser utilizados em sequência para garantir que o novo codespace criado possa atuar normalmente, e de forma independente aos outros codespace/main, do repositório.
+# Os comandos abaixo devem ser utilizados em sequência para garantir que o novo codespace criado possa atuar normalmente, e de forma independente aos outros codespace/main, do repositório.
 
 
 cd /workspaces/ifscore_2026 #garantir que você esteja REALMENTE no nível  certo
@@ -18,11 +18,11 @@ node prisma/seed.js
 npm start
 
 
-#caso seu JWt do env esteja vazio, use o comando abaixo para criar um hash. Copie e o cole no lugar indicado por "JWT_SECRET=COLE_AQUI_O_SEGREDO_GERADO"
+# Caso seu JWt do env esteja vazio, use o comando abaixo para criar um hash. Copie e o cole no lugar indicado por "JWT_SECRET=COLE_AQUI_O_SEGREDO_GERADO"
 
 openssl rand -hex 32
 
-#se o token de admin estiver invalido use o comando abaixo para gerar um novo e copie o texto gerado na parte token
+# Se o token de admin estiver invalido use o comando abaixo para gerar um novo e copie o texto gerado na parte token
  e substitua na parte do adminToken = "bgdsbgd" pelo que voce gerou agora
 curl -s -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
@@ -31,7 +31,7 @@ curl -s -X POST http://localhost:3000/api/auth/login \
     "senha": "123456"
   }'
 
-#Com as novas mudanças causado pelos testes automáticos, realize os comandos abaixos após fazer os comandos acima.
+# Com as novas mudanças causado pelos testes automáticos, realize os comandos abaixos após fazer os comandos acima.
 
 npm install
 npx prisma generate
@@ -45,7 +45,7 @@ npm run e2e
 npm run coverage
 npm start
 
-#Caso as instalação do chromium dê certo, é possivel que seja necessário instalar as extensões dele com os comandos abaixos devido algumas distro linux não terem os pacotes completos. 
+# Caso as instalação do chromium dê certo, é possivel que seja necessário instalar as extensões dele com os comandos abaixos devido algumas distro linux não terem os pacotes completos. 
 #Execute o comando abaixo se preciso
 
 npx playwright install --with-deps chromium
