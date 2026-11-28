@@ -165,7 +165,7 @@ npm run test:api
 npm run front:test
 ```
 
-Esses testes não dependem de navegador visível e terminam rapidamente. Antes de publicar ou abrir Pull Request, executar:
+Esses testes não dependem de navegador visível e terminam rapidamente. Executar:
 
 ```bash
 npm run coverage
