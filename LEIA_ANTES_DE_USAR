@@ -1,4 +1,4 @@
-### Os comandos abaixo devem ser utilizados em sequência para garantir que o novo codespace criado possa atuar normalmente, e de forma independente aos outros codespace/main, do repositório.
+#Os comandos abaixo devem ser utilizados em sequência para garantir que o novo codespace criado possa atuar normalmente, e de forma independente aos outros codespace/main, do repositório.
 
 
 cd /workspaces/ifscore_2026 #garantir que você esteja REALMENTE no nível  certo
@@ -30,3 +30,22 @@ curl -s -X POST http://localhost:3000/api/auth/login \
     "email": "demo@ifscore.com",
     "senha": "123456"
   }'
+
+#Com as novas mudanças causado pelos testes automáticos, realize os comandos abaixos após fazer os comandos acima.
+
+npm install
+npx prisma generate
+npm run test:unit
+npm run test:api
+npm test
+npm run front:test
+npm run coverage:front
+npx playwright install chromium
+npm run e2e
+npm run coverage
+npm start
+
+#Caso as instalação do chromium dê certo, é possivel que seja necessário instalar as extensões dele com os comandos abaixos devido algumas distro linux não terem os pacotes completos. 
+#Execute o comando abaixo se preciso
+
+npx playwright install --with-deps chromium
