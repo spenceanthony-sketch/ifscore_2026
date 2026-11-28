@@ -20,15 +20,17 @@
 
 <section id="home" class="page active"><div class="container"><div class="header"><h1>SUA PAIXÃO POR ESPORTES COMEÇA AQUI</h1><h2>IFScore</h2><p>Acompanhe placares, estatísticas e seus times favoritos em tempo real</p></div><div class="stats"><div class="stat-card"><span class="stat-number">150+</span><p class="stat-label">Jogos Acompanhados</p></div><div class="stat-card"><span class="stat-number">2.5K</span><p class="stat-label">Usuários Ativos</p></div><div class="stat-card"><span class="stat-number">98%</span><p class="stat-label">Precisão de Dados</p></div></div></div></section>
 
-<section id="login" class="page"><div class="container"><div class="auth-box"><h2>Entrar</h2><form onsubmit="handleLogin(event)"><input type="email" id="loginEmail" placeholder="E-mail" required><input type="password" id="loginPassword" placeholder="Senha" required minlength="6"><button class="btn-primary">Entrar</button><p id="loginMessage" class="auth-error"></p></form><p class="form-text">Ainda não possui conta? <a href="#" onclick="showPage('signup');return false">Cadastre-se</a></p></div></div></section>
+<section id="login" class="page"><div class="container"><div class="auth-box"><h2>Entrar</h2><form onsubmit="handleLogin(event)"><label for="loginEmail">E-mail</label><input type="email" id="loginEmail" placeholder="E-mail" required><label for="loginPassword">Senha</label><input type="password" id="loginPassword" placeholder="Senha" required minlength="6"><button class="btn-primary">Entrar</button><p id="loginMessage" class="auth-error"></p></form><p class="form-text">Ainda não possui conta? <a href="#" onclick="showPage('signup');return false">Cadastre-se</a></p></div></div></section>
 <section id="signup" class="page"><div class="container"><div class="auth-box"><h2>Criar conta</h2><form onsubmit="handleSignup(event)"><input type="text" id="signupName" placeholder="Nome completo" required minlength="2"><input type="email" id="signupEmail" placeholder="E-mail" required><input type="password" id="signupPassword" placeholder="Senha (mínimo 6 caracteres)" required minlength="6" oninput="validatePasswordConfirmation()"><input type="password" id="signupPasswordConfirm" placeholder="Confirme a senha" required minlength="6" oninput="validatePasswordConfirmation()"><button class="btn-primary">Cadastrar</button><p id="signupMessage" class="auth-error"></p></form></div></div></section>
 
 <section id="placar" class="page"><div class="container"><h2>Placares</h2><div id="matchesContainer" class="matches"><p>Carregando partidas...</p></div></div></section>
 <section id="jogadores" class="page"><div class="container"><h2>Usuários cadastrados</h2><div id="playersContainer" class="players"><p>Faça login para consultar os usuários.</p></div></div></section>
-<section id="admin" class="page"><div class="container"><h2>Área administrativa protegida</h2><p class="protected-note">Somente administradores (perfil P01) podem criar, editar e apagar partidas e usuários.</p><div class="auth-box"><form onsubmit="handleCreateMatch(event)"><input type="text" id="time_casa" placeholder="Time da casa" required><input type="text" id="time_fora" placeholder="Time de fora" required><input type="number" id="placar_casa" value="0" min="0"><input type="number" id="placar_fora" value="0" min="0"><input type="date" id="data_jogo" required><label>Arquivo da partida (JPEG, PNG ou GIF; máximo 2 MB)<input type="file" id="matchFile" accept="image/jpeg,image/png,image/gif"></label><select id="status"><option>Agendado</option><option>Em andamento</option><option>Finalizado</option></select><button class="btn-primary">Salvar partida</button><p id="adminMessage" class="auth-error"></p></form></div></div></section>
+<section id="admin" class="page"><div class="container"><h2>Área administrativa protegida</h2><p class="protected-note">Somente administradores (perfil P01) podem criar, editar e apagar partidas e usuários.</p><div class="auth-box"><form onsubmit="handleCreateMatch(event)"><label for="time_casa">Time da casa</label><input type="text" id="time_casa" placeholder="Time da casa" required><label for="time_fora">Time visitante</label><input type="text" id="time_fora" placeholder="Time de fora" required><label for="placar_casa">Placar da casa</label><input type="number" id="placar_casa" value="0" min="0"><label for="placar_fora">Placar visitante</label><input type="number" id="placar_fora" value="0" min="0"><label for="data_jogo">Data da partida</label><input type="date" id="data_jogo" required><label>Arquivo da partida (JPEG, PNG ou GIF; máximo 2 MB)<input type="file" id="matchFile" accept="image/jpeg,image/png,image/gif"></label><select id="status"><option>Agendado</option><option>Em andamento</option><option>Finalizado</option></select><button class="btn-primary">Salvar partida</button><p id="adminMessage" class="auth-error"></p></form></div></div></section>
 
+<script src="apiClient.js"></script>
 <script>
 const API_URL = '/api';
+const apiClient = IfscoreApi.createApiClient({ baseUrl: API_URL });
 let token = localStorage.getItem('ifscore_token');
 let currentUser = JSON.parse(localStorage.getItem('ifscore_user') || 'null');
 
@@ -119,12 +121,7 @@ async function handleLogin(event) {
   event.preventDefault();
   setMessage('loginMessage', '');
   try {
-    const response = await fetch(`${API_URL}/auth/login`, {
-      method: 'POST', headers: headers(),
-      body: JSON.stringify({ email: loginEmail.value, senha: loginPassword.value })
-    });
-    const data = await response.json();
-    if (!response.ok) return setMessage('loginMessage', data.erro || 'Credenciais inválidas.');
+    const data = await apiClient.login(loginEmail.value, loginPassword.value);
     token = data.token;
     currentUser = data.usuario;
     localStorage.setItem('ifscore_token', token);
@@ -133,7 +130,7 @@ async function handleLogin(event) {
     setMessage('loginMessage', `Bem-vindo(a), ${currentUser.nome_completo}!`, 'success');
     setTimeout(() => showPage(isAdmin() ? 'admin' : 'placar'), 500);
   } catch (error) {
-    setMessage('loginMessage', 'Servidor indisponível.');
+    setMessage('loginMessage', error.message || 'Servidor indisponível.');
   }
 }
 
