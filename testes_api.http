@@ -2,42 +2,70 @@
 @senha = 123456
 @email = aluno{{$timestamp}}@ifscore.com
 
-### Cadastro válido
+
+### 1. Cadastro válido
+# @name cadastro
 POST {{baseUrl}}/auth/signup
 Content-Type: application/json
 
-{"nome_completo":"Aluno IFScore","email":"{{email}}","senha":"{{senha}}"}
+{
+  "nome_completo": "Aluno IFScore",
+  "email": "{{email}}",
+  "senha": "{{senha}}"
+}
 
-### Cadastro duplicado — deve retornar 409
+
+### 2. Cadastro duplicado — esperado HTTP 409
 POST {{baseUrl}}/auth/signup
 Content-Type: application/json
 
-{"nome_completo":"Aluno IFScore","email":"{{email}}","senha":"{{senha}}"}
+{
+  "nome_completo": "Aluno IFScore",
+  "email": "{{cadastro.response.body.$.usuario.email}}",
+  "senha": "{{senha}}"
+}
 
-### Login válido — copie o token retornado para @token
+
+### 3. Login válido
+# @name login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
-{"email":"{{email}}","senha":"{{senha}}"}
+{
+  "email": "{{cadastro.response.body.$.usuario.email}}",
+  "senha": "{{senha}}"
+}
 
-@token = COLE_O_TOKEN_JWT_AQUI
 
-### Login inválido — deve retornar 401
+### 4. Login inválido — esperado HTTP 401
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
-{"email":"{{email}}","senha":"errada"}
+{
+  "email": "{{cadastro.response.body.$.usuario.email}}",
+  "senha": "errada"
+}
 
-### Rota protegida sem token — deve retornar 401
+
+### 5. Rota protegida sem token — esperado HTTP 401
 GET {{baseUrl}}/auth/me
 
-### Rota protegida com token — deve retornar 200
-GET {{baseUrl}}/auth/me
-Authorization: Bearer {{token}}
 
-### Criação de partida protegida — deve retornar 201
+### 6. Rota protegida com token — esperado HTTP 200
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+
+### 7. Criação de partida protegida — esperado HTTP 201
 POST {{baseUrl}}/matches
 Content-Type: application/json
-Authorization: Bearer {{token}}
+Authorization: Bearer {{login.response.body.$.token}}
 
-{"time_casa":"Vasco","placar_casa":1,"time_fora":"Botafogo","placar_fora":0,"data_jogo":"2026-09-01","status":"Agendado"}
+{
+  "time_casa": "Vasco",
+  "placar_casa": 1,
+  "time_fora": "Botafogo",
+  "placar_fora": 0,
+  "data_jogo": "2026-09-01",
+  "status": "Agendado"
+}
