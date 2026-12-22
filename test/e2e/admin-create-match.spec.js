@@ -17,7 +17,7 @@ test('administrador entra e cria uma partida pela interface', async ({ page }) =
   await page.getByLabel('Data da partida').fill('2026-11-28');
   await page.getByRole('button', { name: 'Salvar partida' }).click();
 
-  await expect(page.getByText('Partida e arquivo cadastrados com sucesso.')).toBeVisible();
+  await expect(page.getByText('Partida criada com sucesso.')).toBeVisible();
   await page.getByRole('link', { name: 'Placar' }).click();
   await expect(page.getByText(homeTeam)).toBeVisible();
   await expect(page.getByText(awayTeam)).toBeVisible();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IFScore - Placar Esportivo</title><link rel="stylesheet" href="style.css">
   <style>
-    .auth-box{max-width:430px;margin:2rem auto;background:#1a1f3a;border:2px solid #00ff00;padding:2rem;box-shadow:0 0 20px #00ff00}.auth-box form{display:flex;flex-direction:column;gap:1rem}.auth-box input,.auth-box select{background:#0a0e27;border:1px solid #00ff00;color:#00ff00;padding:.8rem;font-size:1rem}.auth-error{color:#ff7070;min-height:1.3rem}.auth-success{color:#7dff7d}.user-status{color:#00ffff;margin-left:1rem}.logout{color:#ff7070!important;cursor:pointer}.protected-note{max-width:700px;margin:2rem auto;padding:1rem;border:1px solid #00ffff;color:#00ffff;text-align:center}.match-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+    .auth-box{max-width:430px;margin:2rem auto;background:#1a1f3a;border:2px solid #00ff00;padding:2rem;box-shadow:0 0 20px #00ff00}.auth-box form{display:flex;flex-direction:column;gap:1rem}.auth-box input,.auth-box select{background:#0a0e27;border:1px solid #00ff00;color:#00ff00;padding:.8rem;font-size:1rem}.auth-error{color:#ff7070;min-height:1.3rem}.auth-success{color:#7dff7d}.user-status{color:#00ffff;margin-left:1rem}.logout{color:#ff7070!important;cursor:pointer}.protected-note{max-width:700px;margin:2rem auto;padding:1rem;border:1px solid #00ffff;color:#00ffff;text-align:center}.match-actions{display:flex;gap:.5rem;flex-wrap:wrap}.btn-cancel{background:#555;color:#fff;border:0;padding:.8rem;font-weight:bold;cursor:pointer}.btn-cancel:hover{background:#777}
   </style>
 </head>
 <body>
@@ -25,7 +25,7 @@
 
 <section id="placar" class="page"><div class="container"><h2>Placares</h2><div id="matchesContainer" class="matches"><p>Carregando partidas...</p></div></div></section>
 <section id="jogadores" class="page"><div class="container"><h2>Usuários cadastrados</h2><div id="playersContainer" class="players"><p>Faça login para consultar os usuários.</p></div></div></section>
-<section id="admin" class="page"><div class="container"><h2>Área administrativa protegida</h2><p class="protected-note">Somente administradores (perfil P01) podem criar, editar e apagar partidas e usuários.</p><div class="auth-box"><form onsubmit="handleCreateMatch(event)"><label for="time_casa">Time da casa</label><input type="text" id="time_casa" placeholder="Time da casa" required><label for="time_fora">Time visitante</label><input type="text" id="time_fora" placeholder="Time de fora" required><label for="placar_casa">Placar da casa</label><input type="number" id="placar_casa" value="0" min="0"><label for="placar_fora">Placar visitante</label><input type="number" id="placar_fora" value="0" min="0"><label for="data_jogo">Data da partida</label><input type="date" id="data_jogo" required><label>Arquivo da partida (JPEG, PNG ou GIF; máximo 2 MB)<input type="file" id="matchFile" accept="image/jpeg,image/png,image/gif"></label><select id="status"><option>Agendado</option><option>Em andamento</option><option>Finalizado</option></select><button class="btn-primary">Salvar partida</button><p id="adminMessage" class="auth-error"></p></form></div></div></section>
+<section id="admin" class="page"><div class="container"><h2>Área administrativa protegida</h2><p class="protected-note">Somente administradores (perfil P01) podem criar, editar e apagar partidas e usuários.</p><div class="auth-box"><form onsubmit="handleCreateMatch(event)"><input type="hidden" id="editingMatchId" value=""><label for="time_casa">Time da casa</label><input type="text" id="time_casa" placeholder="Time da casa" required><label for="time_fora">Time visitante</label><input type="text" id="time_fora" placeholder="Time de fora" required><label for="placar_casa">Placar da casa</label><input type="number" id="placar_casa" value="0" min="0"><label for="placar_fora">Placar visitante</label><input type="number" id="placar_fora" value="0" min="0"><label for="data_jogo">Data da partida</label><input type="date" id="data_jogo" required><label>Arquivo da partida (JPEG, PNG ou GIF; máximo 2 MB)<input type="file" id="matchFile" accept="image/jpeg,image/png,image/gif"></label><label for="status">Status da partida</label><select id="status"><option>Agendado</option><option>Em andamento</option><option>Finalizado</option><option>Cancelado</option></select><button class="btn-primary" id="matchSubmitButton">Salvar partida</button><button type="button" class="btn-cancel" id="cancelEditButton" onclick="cancelEditMatch()" hidden>Cancelar edição</button><p id="adminMessage" class="auth-error"></p></form></div></div></section>
 
 <script src="apiClient.js"></script>
 <script>
@@ -33,6 +33,7 @@ const API_URL = '/api';
 const apiClient = IfscoreApi.createApiClient({ baseUrl: API_URL });
 let token = localStorage.getItem('ifscore_token');
 let currentUser = JSON.parse(localStorage.getItem('ifscore_user') || 'null');
+let loadedMatches = [];
 
 const isAdmin = () => Boolean(token && currentUser && currentUser.perfil === 'P01');
 const headers = () => token
@@ -148,6 +149,7 @@ async function renderMatches() {
   try {
     const response = await fetch(`${API_URL}/matches`);
     const matches = await response.json();
+    loadedMatches = matches;
     container.innerHTML = matches.length ? matches.map(match => `
       <div class="match-card">
         <div class="team"><span class="team-name">${escapeHtml(match.time_casa)}</span><span class="team-score">${match.placar_casa}</span></div>
@@ -156,7 +158,7 @@ async function renderMatches() {
         <div class="match-footer">
           <span>${new Date(match.data_jogo).toLocaleDateString()} | ${escapeHtml(match.status)}</span>
           ${match.arquivo ? `<figure class="match-file"><img src="${escapeHtml(match.arquivo.caminho_publico)}" alt="Arquivo da partida ${match.id_jogo}" style="max-width:220px;max-height:140px"><figcaption>${escapeHtml(match.arquivo.nome_original)} — <a href="${escapeHtml(match.arquivo.caminho_publico)}" target="_blank" rel="noopener">abrir arquivo</a></figcaption></figure>` : '<small>Sem arquivo da partida</small>'}
-          ${isAdmin() ? `<div class="match-actions"><button class="btn-delete" onclick="deleteMatch(${match.id_jogo})">Excluir</button><input type="file" id="replace-file-${match.id_jogo}" accept="image/jpeg,image/png,image/gif"><button class="btn-primary" onclick="uploadExistingMatchFile(${match.id_jogo})">Enviar/substituir arquivo</button></div>` : ''}
+          ${isAdmin() ? `<div class="match-actions"><button class="btn-primary" onclick="beginEditMatch(${match.id_jogo})">Editar</button><button class="btn-delete" onclick="deleteMatch(${match.id_jogo})">Excluir</button><input type="file" id="replace-file-${match.id_jogo}" accept="image/jpeg,image/png,image/gif"><button class="btn-primary" onclick="uploadExistingMatchFile(${match.id_jogo})">Enviar/substituir arquivo</button></div>` : ''}
         </div>
       </div>`).join('') : '<p>Nenhuma partida encontrada.</p>';
   } catch (error) {
@@ -191,35 +193,75 @@ async function renderPlayers() {
   }
 }
 
+function beginEditMatch(id) {
+  if (!isAdmin()) {
+    setMessage('adminMessage', 'Somente administradores podem alterar partidas.');
+    return;
+  }
+  const match = loadedMatches.find(item => Number(item.id_jogo) === Number(id));
+  if (!match) {
+    setMessage('adminMessage', 'Partida não encontrada.');
+    return;
+  }
+  document.getElementById('editingMatchId').value = match.id_jogo;
+  document.getElementById('time_casa').value = match.time_casa || '';
+  document.getElementById('time_fora').value = match.time_fora || '';
+  document.getElementById('placar_casa').value = match.placar_casa ?? 0;
+  document.getElementById('placar_fora').value = match.placar_fora ?? 0;
+  document.getElementById('data_jogo').value = String(match.data_jogo || '').slice(0, 10);
+  document.getElementById('status').value = match.status || 'Agendado';
+  document.getElementById('matchSubmitButton').textContent = 'Salvar alterações';
+  document.getElementById('cancelEditButton').hidden = false;
+  showPage('admin');
+  setMessage('adminMessage', `Editando a partida ${match.time_casa} x ${match.time_fora}.`, 'success');
+}
+
+function cancelEditMatch() {
+  const form = document.querySelector('#admin form');
+  if (form) form.reset();
+  document.getElementById('editingMatchId').value = '';
+  document.getElementById('matchSubmitButton').textContent = 'Salvar partida';
+  document.getElementById('cancelEditButton').hidden = true;
+}
+
 async function handleCreateMatch(event) {
   event.preventDefault();
-  if (!isAdmin()) return setMessage('adminMessage', 'Somente administradores (P01) podem criar partidas.');
+  if (!isAdmin()) return setMessage('adminMessage', 'Somente administradores podem criar ou alterar partidas.');
+  const editingId = document.getElementById('editingMatchId').value;
   const body = {
-    time_casa: time_casa.value, time_fora: time_fora.value,
-    placar_casa: Number(placar_casa.value), placar_fora: Number(placar_fora.value),
-    data_jogo: data_jogo.value, status: status.value
+    time_casa: document.getElementById('time_casa').value.trim(),
+    time_fora: document.getElementById('time_fora').value.trim(),
+    placar_casa: Number(document.getElementById('placar_casa').value),
+    placar_fora: Number(document.getElementById('placar_fora').value),
+    data_jogo: document.getElementById('data_jogo').value,
+    status: document.getElementById('status').value
   };
   try {
-    const response = await fetch(`${API_URL}/matches`, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
+    const response = await fetch(editingId ? `${API_URL}/matches/${editingId}` : `${API_URL}/matches`, {
+      method: editingId ? 'PUT' : 'POST',
+      headers: headers(),
+      body: JSON.stringify(body)
+    });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      if (response.status === 401) return logout();
-      return setMessage('adminMessage', data.erro || 'Não foi possível salvar.');
-    }
+    if (response.status === 401) return logout();
+    if (response.status === 403) return setMessage('adminMessage', 'Acesso permitido somente para administradores.');
+    if (!response.ok) return setMessage('adminMessage', data.erro || 'Não foi possível salvar a partida.');
     const selectedFile = document.getElementById('matchFile')?.files?.[0];
-    if (selectedFile) {
+    if (!editingId && selectedFile) {
       const upload = await uploadMatchFile(data.id_jogo, selectedFile, 'POST');
       if (!upload.ok) {
         const uploadData = await upload.json().catch(() => ({}));
         setMessage('adminMessage', `Partida criada, mas o arquivo não foi enviado: ${uploadData.erro || 'erro no upload'}`);
         event.target.reset();
+        cancelEditMatch();
         renderMatches();
         return;
       }
     }
-    setMessage('adminMessage', 'Partida e arquivo cadastrados com sucesso.', 'success');
+    setMessage('adminMessage', editingId ? 'Partida alterada com sucesso.' : 'Partida criada com sucesso.', 'success');
     event.target.reset();
-    renderMatches();
+    cancelEditMatch();
+    await renderMatches();
   } catch (error) {
     setMessage('adminMessage', 'Servidor indisponível.');
   }
